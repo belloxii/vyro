@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { query } from "@/lib/db";
 import { jsonError } from "@/lib/http";
+import { clientAddress, consumeRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 const schema = z.object({
@@ -17,6 +18,8 @@ export async function POST(request: Request) {
   try { body = await request.json(); } catch { return jsonError(400, "INVALID_JSON", "Request body must be valid JSON"); }
   const parsed = schema.safeParse(body);
   if (!parsed.success) return jsonError(400, "VALIDATION_ERROR", "Provide a valid email, username, display name and password of at least 12 characters");
+  const allowed = await consumeRateLimit(`register:${clientAddress(request)}`, 5, 60 * 60 * 1000);
+  if (!allowed) return jsonError(429, "RATE_LIMITED", "Too many registration attempts. Try again later.");
 
   const { email, username, displayName, password } = parsed.data;
   const passwordHash = await argon2.hash(password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
