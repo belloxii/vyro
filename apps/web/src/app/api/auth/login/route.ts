@@ -31,12 +31,13 @@ export async function POST(request: Request) {
     await client.query("UPDATE users SET last_login_at = now() WHERE id = $1", [user.id]);
   });
   const accessToken = await createAccessToken(user);
+  const isMobile = request.headers.get("x-vyro-client") === "mobile";
   const response = NextResponse.json({
     user: { id: user.id, email: user.email, username: user.username, displayName: user.display_name },
     accessToken,
     tokenType: "Bearer",
     expiresIn: ACCESS_TOKEN_TTL_SECONDS,
-    refreshToken,
+    ...(isMobile ? { refreshToken } : {}),
   });
   response.cookies.set("vyro_access", accessToken, { httpOnly: true, secure: isSecureRequest(request), sameSite: "lax", path: "/", maxAge: ACCESS_TOKEN_TTL_SECONDS });
   response.cookies.set("vyro_refresh", refreshToken, { httpOnly: true, secure: isSecureRequest(request), sameSite: "strict", path: "/api/auth", maxAge: 30 * 24 * 60 * 60 });
