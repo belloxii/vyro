@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createAccessToken, createRefreshToken, hashRefreshToken, refreshExpiry, ACCESS_TOKEN_TTL_SECONDS } from "@/lib/auth";
 import { query, withTransaction } from "@/lib/db";
 import { isSecureRequest, jsonError } from "@/lib/http";
+import { clientAddress, consumeRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 const schema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(128) }).strict();
@@ -13,6 +14,8 @@ export async function POST(request: Request) {
   try { body = await request.json(); } catch { return jsonError(400, "INVALID_JSON", "Request body must be valid JSON"); }
   const parsed = schema.safeParse(body);
   if (!parsed.success) return jsonError(400, "VALIDATION_ERROR", "Email and password are required");
+  const allowed = await consumeRateLimit(`login:${clientAddress(request)}:${parsed.data.email.toLowerCase()}`, 10, 15 * 60 * 1000);
+  if (!allowed) return jsonError(429, "RATE_LIMITED", "Too many sign-in attempts. Try again later.");
 
   const result = await query<{ id: string; email: string; username: string; display_name: string; password_hash: string; disabled_at: Date | null }>(
     "SELECT id, email, username, display_name, password_hash, disabled_at FROM users WHERE email = lower($1) LIMIT 1",
