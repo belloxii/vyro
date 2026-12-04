@@ -1,0 +1,17 @@
+{
+  "name": "vyro",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VYRO - Create. Remix. Discover.",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev --workspace @vyro/web",
+    "dev:web": "npm run dev --workspace @vyro/web",
+    "dev:worker": "npm run dev --workspace @vyro/worker",
+    "build": "npm run build --workspace @vyro/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "engines": { "node": ">=20.11.0", "npm": ">=10.0.0" }
+}
