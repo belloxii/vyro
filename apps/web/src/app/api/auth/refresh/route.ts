@@ -35,7 +35,8 @@ export async function POST(request: Request) {
   if (!user) return jsonError(401, "INVALID_REFRESH_TOKEN", "Refresh token is expired, revoked or invalid");
 
   const accessToken = await createAccessToken(user);
-  const response = NextResponse.json({ accessToken, refreshToken: nextRefresh, tokenType: "Bearer", expiresIn: ACCESS_TOKEN_TTL_SECONDS });
+  const isMobile = request.headers.get("x-vyro-client") === "mobile";
+  const response = NextResponse.json({ accessToken, tokenType: "Bearer", expiresIn: ACCESS_TOKEN_TTL_SECONDS, ...(isMobile ? { refreshToken: nextRefresh } : {}) });
   response.cookies.set("vyro_access", accessToken, { httpOnly: true, secure: isSecureRequest(request), sameSite: "lax", path: "/", maxAge: ACCESS_TOKEN_TTL_SECONDS });
   response.cookies.set("vyro_refresh", nextRefresh, { httpOnly: true, secure: isSecureRequest(request), sameSite: "strict", path: "/api/auth", maxAge: 30 * 24 * 60 * 60 });
   return response;
