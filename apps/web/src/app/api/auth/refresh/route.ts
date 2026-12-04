@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
   const accessToken = await createAccessToken(user);
   const isMobile = request.headers.get("x-vyro-client") === "mobile";
-  const response = NextResponse.json({ accessToken, tokenType: "Bearer", expiresIn: ACCESS_TOKEN_TTL_SECONDS, ...(isMobile ? { refreshToken: nextRefresh } : {}) });
+  const response = NextResponse.json({ ...(isMobile ? { accessToken, refreshToken: nextRefresh } : {}), tokenType: "Bearer", expiresIn: ACCESS_TOKEN_TTL_SECONDS });
   response.cookies.set("vyro_access", accessToken, { httpOnly: true, secure: isSecureRequest(request), sameSite: "lax", path: "/", maxAge: ACCESS_TOKEN_TTL_SECONDS });
   response.cookies.set("vyro_refresh", nextRefresh, { httpOnly: true, secure: isSecureRequest(request), sameSite: "strict", path: "/api/auth", maxAge: 30 * 24 * 60 * 60 });
   return response;
